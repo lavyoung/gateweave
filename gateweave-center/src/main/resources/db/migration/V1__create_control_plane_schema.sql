@@ -166,8 +166,8 @@ CREATE TABLE gw_gateway_node
     CONSTRAINT ck_gw_gateway_node_config_version CHECK (current_config_version >= 0)
 );
 
-CREATE INDEX idx_gw_gateway_node_group_status
-    ON gw_gateway_node (gateway_group_id, status);
+CREATE INDEX idx_gw_gateway_node_group_status_node
+    ON gw_gateway_node (gateway_group_id, status, node_id);
 
 CREATE INDEX idx_gw_gateway_node_status_heartbeat
     ON gw_gateway_node (status, last_heartbeat_at);

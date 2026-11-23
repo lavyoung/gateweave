@@ -133,6 +133,21 @@ public class JdbcGatewayNodeRepository implements GatewayNodeRepository, Gateway
             LIMIT :limit OFFSET :offset
             """;
 
+    private static final String FIND_ONLINE_NODES_BY_GATEWAY_GROUP_SQL = """
+            SELECT node_id,
+                   gateway_group_id,
+                   node_name,
+                   advertised_address,
+                   status,
+                   lease_id,
+                   last_heartbeat_at,
+                   current_config_version
+            FROM gw_gateway_node
+            WHERE gateway_group_id = :gatewayGroupId
+              AND status = :status
+            ORDER BY node_id
+            """;
+
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     /**
@@ -223,6 +238,15 @@ public class JdbcGatewayNodeRepository implements GatewayNodeRepository, Gateway
         MapSqlParameterSource parameters = queryParameters(query).addValue("offset", pageRequest.offset())
                 .addValue("limit", pageRequest.pageSize());
         return this.jdbcTemplate.query(sql, parameters, this::mapNode);
+    }
+
+    @Override
+    public List<GatewayNode> findOnlineByGatewayGroupId(String gatewayGroupId) {
+        Objects.requireNonNull(gatewayGroupId, "gatewayGroupId must not be null");
+
+        MapSqlParameterSource parameters = new MapSqlParameterSource().addValue("gatewayGroupId", gatewayGroupId)
+                .addValue("status", GatewayNodeStatus.ONLINE.name());
+        return this.jdbcTemplate.query(FIND_ONLINE_NODES_BY_GATEWAY_GROUP_SQL, parameters, this::mapNode);
     }
 
     /**

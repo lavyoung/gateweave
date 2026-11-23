@@ -45,6 +45,7 @@ class JdbcGatewayNodeRepositoryTests {
     @BeforeEach
     void deleteGatewayNodes() {
         this.jdbcTemplate.update("DELETE FROM gw_gateway_node");
+        this.jdbcTemplate.update("DELETE FROM gw_gateway_group WHERE gateway_group_id <> 'default'");
     }
 
     @Test
@@ -406,6 +407,51 @@ class JdbcGatewayNodeRepositoryTests {
                 .hasMessage("query must not be null");
         assertThatThrownBy(() -> this.repository.findMatchingPage(null)).isInstanceOf(NullPointerException.class)
                 .hasMessage("query must not be null");
+    }
+
+    @Test
+    void shouldFindOnlyOnlineNodesInRequestedGroupInStableOrder() {
+        // Given
+        this.jdbcTemplate.update("""
+                INSERT INTO gw_gateway_group
+                    (gateway_group_id, group_name, environment, status, revision)
+                VALUES
+                    ('secondary', 'Secondary Gateway Group', 'test', 'ENABLED', 0)
+                """);
+        GatewayNode secondNode = node("node-2", "Gateway Node 2", "http://127.0.0.1:8082", SECOND_HEARTBEAT);
+        GatewayNode firstNode = node("node-1", "Gateway Node 1", "http://127.0.0.1:8081", FIRST_HEARTBEAT);
+        GatewayNode offlineNode = node("node-3", "Gateway Node 3", "http://127.0.0.1:8083", THIRD_HEARTBEAT);
+        GatewayNodeRegistration otherGroupRegistration = new GatewayNodeRegistration("node-4", "secondary",
+                "Gateway Node 4", URI.create("http://127.0.0.1:8084"));
+        GatewayNode otherGroupNode = GatewayNode.registered(otherGroupRegistration, THIRD_HEARTBEAT);
+        List.of(secondNode, firstNode, offlineNode, otherGroupNode).forEach(this.repository::registerOrRefresh);
+        this.jdbcTemplate.update("UPDATE gw_gateway_node SET status = 'OFFLINE' WHERE node_id = 'node-3'");
+
+        // When
+        List<GatewayNode> nodes = this.repository.findOnlineByGatewayGroupId("default");
+
+        // Then
+        assertThat(nodes).extracting(node -> node.registration().nodeId()).containsExactly("node-1", "node-2");
+        assertThat(nodes).allSatisfy(node -> {
+            assertThat(node.registration().gatewayGroupId()).isEqualTo("default");
+            assertThat(node.status()).isEqualTo(GatewayNodeStatus.ONLINE);
+        });
+    }
+
+    @Test
+    void shouldReturnEmptyWhenGatewayGroupHasNoOnlineNodes() {
+        // When
+        List<GatewayNode> nodes = this.repository.findOnlineByGatewayGroupId("default");
+
+        // Then
+        assertThat(nodes).isEmpty();
+    }
+
+    @Test
+    void shouldRejectMissingGatewayGroupIdForOnlineNodeQuery() {
+        // When & Then
+        assertThatThrownBy(() -> this.repository.findOnlineByGatewayGroupId(null)).isInstanceOf(
+                NullPointerException.class).hasMessage("gatewayGroupId must not be null");
     }
 
     private CompletableFuture<GatewayNodeRegistrationResult> registerAsync(GatewayNode node, ExecutorService executor,
