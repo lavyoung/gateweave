@@ -30,7 +30,12 @@ public enum GatewayResponseCode implements ResponseCode {
     /**
      * 节点心跳携带的租约已经失效。
      */
-    GATEWAY_NODE_LEASE_REJECTED("GATEWAY-0004", "gateway.node.lease-rejected", "网关节点 {0} 的租约已失效");
+    GATEWAY_NODE_LEASE_REJECTED("GATEWAY-0004", "gateway.node.lease-rejected", "网关节点 {0} 的租约已失效"),
+
+    /**
+     * 网关分组当前没有可以承接流量的在线节点。
+     */
+    GATEWAY_GROUP_HAS_NO_ONLINE_NODE("GATEWAY-0005", "gateway.group.no-online-node", "网关分组 {0} 当前没有在线节点");
 
     private final String code;
     private final String messageKey;
