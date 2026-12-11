@@ -54,6 +54,7 @@
 
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
 
+        <commons-exec.version>1.6.0</commons-exec.version>
     </properties>
 
 
@@ -89,6 +90,11 @@
                 <groupId>io.jsonwebtoken</groupId>
                 <artifactId>jjwt-jackson</artifactId>
                 <version>${jjwt.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-exec</artifactId>
+                <version>${commons-exec.version}</version>
             </dependency>
 
             <!-- 内部模块 -->
