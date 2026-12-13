@@ -14,6 +14,19 @@ gateweave:
     api-prefix: ${GATEWEAVE_CENTER_API_PREFIX:/api/v1}
     allowed-origins: ${GATEWEAVE_ADMIN_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
     cors-max-age: ${GATEWEAVE_CORS_MAX_AGE:30m}
+  gateway-load-balancer:
+    nginx:
+      enabled: ${GATEWEAVE_NGINX_ENABLED:false}
+      gateway-group-id: ${GATEWEAVE_NGINX_GATEWAY_GROUP_ID:default}
+      configuration-path: ${GATEWEAVE_NGINX_CONFIGURATION_PATH:/etc/nginx/conf.d/gateweave-upstream.conf}
+      validation-command:
+        - ${GATEWEAVE_NGINX_EXECUTABLE:nginx}
+        - "-t"
+      reload-command:
+        - ${GATEWEAVE_NGINX_EXECUTABLE:nginx}
+        - "-s"
+        - reload
+      command-timeout: ${GATEWEAVE_NGINX_COMMAND_TIMEOUT:5s}
   # 发布事件投递配置
   configuration-events:
     topic-prefix: ${GATEWEAVE_CONFIGURATION_EVENT_TOPIC_PREFIX:gateweave:configuration:published}
